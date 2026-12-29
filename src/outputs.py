@@ -1,0 +1,48 @@
+import csv
+import logging
+import datetime as dt
+
+from prettytable import PrettyTable
+
+from constants import BASE_DIR, DATETIME_FORMAT
+
+
+def control_output(results, cli_args, filename_prefix=None):
+    if not results:
+        raise ValueError('Нет строк для вывода')
+    output = cli_args.output
+    if output == 'pretty':
+        pretty_output(results)
+    elif output == 'file':
+        return file_output(results, cli_args, filename_prefix)
+    else:
+        default_output(results)
+
+
+def default_output(results):
+    for row in results:
+        print(*row)
+
+
+def pretty_output(results):
+    table = PrettyTable()
+    table.field_names = results[0]
+    table.align = 'l'
+    table.add_rows(results[1:])
+    print(table)
+
+
+def file_output(results, cli_args, filename_prefix=None):
+    results_dir = BASE_DIR / 'results'
+    results_dir.mkdir(exist_ok=True)
+    parser_mode = filename_prefix or cli_args.mode
+    now = dt.datetime.now()
+    now_formatted = now.strftime(DATETIME_FORMAT)
+    file_name = f'{parser_mode}_{now_formatted}.csv'
+    file_path = results_dir / file_name
+    with open(file_path, 'w', encoding='utf-8', newline='') as file:
+        writer = csv.writer(file, dialect='unix')
+        writer.writerows(results)
+    logging.info('Файл с результатами сохранён: %s', file_path)
+    print('Файл сохранён:', file_path)
+    return file_path
